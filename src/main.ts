@@ -17,6 +17,7 @@ import {
   refreshInlineTitles,
 } from "./inline-title";
 import { NotebookNavigatorRows } from "./notebook-navigator";
+import { setupCompletedAtSync } from "./completed-at";
 
 export default class TaskdnPlugin extends Plugin {
   settings: TaskdnSettings = { ...DEFAULT_SETTINGS };
@@ -36,6 +37,7 @@ export default class TaskdnPlugin extends Plugin {
 
     setupInlineTitleReplacement(this);
     this.updateNotebookNavigatorRows();
+    setupCompletedAtSync(this);
 
     this.registerEvent(
       this.app.workspace.on("editor-menu", (menu, editor) => {

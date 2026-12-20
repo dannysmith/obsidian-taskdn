@@ -36,6 +36,10 @@ This only applies to valid Taskdn task files—documents in your tasks directory
 
 **Optional filename sync:** Enable "Sync filename with task title" to also rename the file when you edit the inline title. The filename is converted to kebab-case (e.g., "Buy Groceries" → `buy-groceries.md`), and Obsidian automatically updates any links to the file.
 
+### Completion Dates
+
+When a task's status changes to `done` or `dropped` somewhere else, such as a Bases kanban board or the Properties panel, the plugin sets `completed-at` and `updated-at` for you. Reopening a task clears `completed-at`. It only does this when it sees a status change, so existing tasks are left as they are, and so are ignored files.
+
 ### Notebook Navigator
 
 If you use the [Notebook Navigator](https://github.com/johansan/notebook-navigator) plugin, turn on "Style Notebook Navigator's file list" to show:

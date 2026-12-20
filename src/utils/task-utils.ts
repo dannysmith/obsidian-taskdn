@@ -197,6 +197,27 @@ export async function setTaskStatus(
   });
 }
 
+/**
+ * Whether a task has a valid status but the wrong completed-at for it: none on
+ * a closed task, or one left on an open task
+ */
+export function needsCompletedAtSync(
+  frontmatter: Record<string, unknown>
+): boolean {
+  const { status, "completed-at": completedAt } = frontmatter;
+  return isValidStatus(status) && isClosedStatus(status) !== !!completedAt;
+}
+
+/**
+ * Set or clear completed-at to match a status that something else changed
+ */
+export async function syncCompletedAt(file: TFile, app: App): Promise<void> {
+  await app.fileManager.processFrontMatter(file, (frontmatter: unknown) => {
+    const fm = frontmatter as Record<string, unknown>;
+    if (needsCompletedAtSync(fm)) applyStatus(fm, fm.status as TaskStatus);
+  });
+}
+
 /** Change the status, and the timestamps that go with it */
 function applyStatus(fm: TaskFrontmatter, status: TaskStatus): void {
   const today = formatDate(new Date());

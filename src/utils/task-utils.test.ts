@@ -18,6 +18,7 @@ import {
   escapeYamlString,
   setTaskDate,
   setTaskStatus,
+  syncCompletedAt,
   toggleTaskStatus,
 } from "./task-utils";
 
@@ -494,6 +495,36 @@ describe("changing tasks", () => {
     expect(task.status).toBe("done");
     await update(task, (app) => toggleTaskStatus(file, app));
     expect(task.status).toBe("ready");
+  });
+
+  it("fixes completed-at when it doesn't match the status", async () => {
+    const closed = await update({ status: "dropped" }, (app) =>
+      syncCompletedAt(file, app)
+    );
+    expect(closed).toEqual({
+      status: "dropped",
+      "updated-at": today,
+      "completed-at": today,
+    });
+
+    const reopened = await update(
+      { status: "ready", "completed-at": "2026-01-01" },
+      (app) => syncCompletedAt(file, app)
+    );
+    expect(reopened).toEqual({ status: "ready", "updated-at": today });
+  });
+
+  it("leaves completed-at alone when it already matches", async () => {
+    for (const task of [
+      { status: "done", "completed-at": "2026-01-01" },
+      { status: "ready" },
+      { status: "don", "completed-at": "2026-01-01" }, // Still being typed
+    ]) {
+      const result = await update({ ...task }, (app) =>
+        syncCompletedAt(file, app)
+      );
+      expect(result).toEqual(task);
+    }
   });
 
   it("sets and clears dates", async () => {
