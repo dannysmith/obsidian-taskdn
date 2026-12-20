@@ -45,6 +45,7 @@ export function countTasks(notes: {
 
   for (const task of notes.tasks) {
     const { projects, area, status } = task.frontmatter;
+    if (!status) continue; // Not a task, just a note in the same folder
 
     // A task has one project, in a list
     const reference: unknown = Array.isArray(projects) ? projects[0] : projects;

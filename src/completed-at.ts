@@ -1,8 +1,6 @@
 import type { TFile } from "obsidian";
 import type TaskdnPlugin from "./main";
-import type { TaskStatus } from "./types";
 import {
-  isValidStatus,
   isValidTaskFile,
   needsCompletedAtSync,
   syncCompletedAt,
@@ -15,26 +13,25 @@ import {
  */
 export function setupCompletedAtSync(plugin: TaskdnPlugin): void {
   const { app } = plugin;
-  /** Each file's last valid status, to tell when it changes */
-  const statuses = new WeakMap<TFile, TaskStatus>();
+  /** Each file's last status, valid or not, to tell when it changes */
+  const statuses = new WeakMap<TFile, string>();
 
   app.workspace.onLayoutReady(() => {
     for (const file of app.vault.getMarkdownFiles()) {
       const status: unknown =
         app.metadataCache.getFileCache(file)?.frontmatter?.status;
-      if (isValidStatus(status)) statuses.set(file, status);
+      if (typeof status === "string") statuses.set(file, status);
     }
   });
 
   plugin.registerEvent(
     app.metadataCache.on("changed", (file, _data, { frontmatter }) => {
       const status: unknown = frontmatter?.status;
-      // An invalid status may still be being typed, so wait for a valid one
-      if (!frontmatter || !isValidStatus(status)) return;
+      if (!frontmatter || typeof status !== "string") return;
 
       const previous = statuses.get(file);
       statuses.set(file, status);
-      if (!previous || previous === status) return;
+      if (previous === undefined || previous === status) return;
 
       if (
         needsCompletedAtSync(frontmatter) &&

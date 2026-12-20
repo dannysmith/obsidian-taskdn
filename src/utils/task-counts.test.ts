@@ -41,6 +41,21 @@ describe("countTasks", () => {
     expect(counts.projects.get(japan.file)).toEqual({ finished: 2, total: 4 });
   });
 
+  it("leaves out notes without a status, which aren't tasks", () => {
+    const links = { projects: ["[[Japan Trip]]"] };
+    const counts = countTasks({
+      tasks: [
+        task("ready", links),
+        note("tasks/notes.md", { title: "Notes", ...links }),
+        note("tasks/ideas.md", { title: "Ideas", area: "[[Travel]]" }),
+      ],
+      projects: [japan],
+      areas: [travel],
+    });
+    expect(counts.projects.get(japan.file)?.total).toBe(1);
+    expect(counts.areas.get(travel.file)?.tasks).toBe(0);
+  });
+
   it("has no count for a project without tasks", () => {
     const counts = countTasks({ tasks: [], projects: [japan], areas: [] });
     expect(counts.projects.has(japan.file)).toBe(false);

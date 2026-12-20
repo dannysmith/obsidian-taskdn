@@ -72,7 +72,7 @@ export class NotebookNavigatorRows extends Component {
   }
 
   onload() {
-    const { workspace, metadataCache } = this.plugin.app;
+    const { workspace, metadataCache, vault } = this.plugin.app;
 
     workspace.onLayoutReady(() => this.refresh());
     this.registerEvent(workspace.on("layout-change", () => this.refresh()));
@@ -82,6 +82,10 @@ export class NotebookNavigatorRows extends Component {
     );
     this.registerEvent(metadataCache.on("changed", () => this.refreshSoon()));
     this.registerEvent(metadataCache.on("deleted", () => this.refreshSoon()));
+    // Moving a task in or out of the archive changes the counts
+    this.registerEvent(vault.on("rename", () => this.refreshSoon()));
+    // Due dates and deferred tasks go stale if Obsidian is left open overnight
+    this.registerDomEvent(window, "focus", () => this.refresh());
   }
 
   onunload() {

@@ -199,7 +199,8 @@ export async function setTaskStatus(
 
 /**
  * Whether a task has a valid status but the wrong completed-at for it: none on
- * a closed task, or one left on an open task
+ * a closed task, or one left on an open task. Invalid statuses never need it,
+ * because they may still be being typed.
  */
 export function needsCompletedAtSync(
   frontmatter: Record<string, unknown>
