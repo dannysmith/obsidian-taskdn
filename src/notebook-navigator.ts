@@ -1,19 +1,35 @@
-import { Component, TFile, debounce } from "obsidian";
+import { Component, MenuItem, TFile, debounce } from "obsidian";
 import type TaskdnPlugin from "./main";
+import { addTaskMenuItems } from "./task-menu";
 import { countTasks, Note, TaskCounts } from "./utils/task-counts";
 import {
   describeDue,
   getTaskDataFromCache,
+  isClosedStatus,
   isDeferred,
   isValidTaskFile,
   toggleTaskStatus,
 } from "./utils/task-utils";
 
+const PLUGIN_ID = "notebook-navigator";
 const VIEW_TYPE = "notebook-navigator";
 const ROW = ".nn-file[data-path]";
 
 /** Size of the clickable area around a task's checkbox, which is 15px wide */
 const CHECKBOX_HIT_SIZE = 22;
+
+/** The part of Notebook Navigator's API that we use */
+interface NotebookNavigatorApi {
+  menus: {
+    /** Adds to the menu for files in its list. Returns a function to undo it */
+    registerFileMenu(
+      callback: (context: {
+        addItem: (build: (item: MenuItem) => void) => void;
+        selection: { files: readonly TFile[] };
+      }) => void
+    ): () => void;
+  };
+}
 
 /** What to show on a note's row */
 interface RowInfo {
@@ -36,12 +52,16 @@ interface RowInfo {
  * attributes for styles.css to style. React owns the rows: attributes it
  * doesn't set survive its updates, but added elements or classes might not.
  * Rows have a fixed height, so styles must not make them taller.
+ *
+ * Also adds task actions to the list's right-click menu, which its API does cover.
  */
 export class NotebookNavigatorRows extends Component {
   private observer = new MutationObserver((mutations) =>
     this.tagChangedRows(mutations)
   );
   private connectedViews = new WeakSet<HTMLElement>();
+  private connectedApi: NotebookNavigatorApi | undefined;
+  private removeMenuItems: (() => void) | undefined;
   /** Worked out when a project or area row needs it, until the next refresh */
   private counts: TaskCounts | null = null;
   /** A task can change its project's and area's rows, so refresh them all */
@@ -67,12 +87,14 @@ export class NotebookNavigatorRows extends Component {
   onunload() {
     this.refreshSoon.cancel();
     this.observer.disconnect();
+    this.removeMenuItems?.();
     for (const row of this.findRows()) tagRow(row, null);
   }
 
   /** Update every row, and start watching any newly opened views */
   refresh() {
     this.counts = null;
+    this.connectMenu();
     for (const view of this.getViews()) this.connect(view);
     for (const row of this.findRows()) this.updateRow(row);
   }
@@ -106,7 +128,24 @@ export class NotebookNavigatorRows extends Component {
     });
   }
 
+  /** Notebook Navigator's API is replaced when it's reloaded or updated */
+  private connectMenu() {
+    const { plugins } = this.plugin.app as unknown as {
+      plugins: { plugins: Record<string, { api?: NotebookNavigatorApi }> };
+    };
+    const api = plugins.plugins[PLUGIN_ID]?.api;
+    if (api === this.connectedApi) return;
+
+    this.removeMenuItems?.();
+    this.connectedApi = api;
+    this.removeMenuItems = api?.menus.registerFileMenu(
+      ({ addItem, selection }) =>
+        addTaskMenuItems(this.plugin, selection.files, addItem)
+    );
+  }
+
   private tagChangedRows(mutations: MutationRecord[]) {
+    this.connectMenu(); // In case Notebook Navigator loaded after the last refresh
     for (const { type, target, addedNodes } of mutations) {
       const changed = type === "attributes" ? [target] : addedNodes;
       for (const node of Array.from(changed)) {
@@ -143,7 +182,7 @@ export class NotebookNavigatorRows extends Component {
     const cache = this.plugin.app.metadataCache.getFileCache(file);
     const { status, due, deferUntil } = getTaskDataFromCache(file, cache);
     const info: RowInfo = { type: "task", status };
-    if (status === "done" || status === "dropped") return info;
+    if (isClosedStatus(status)) return info;
 
     if (deferUntil) info.deferred = isDeferred(deferUntil);
     if (due) {

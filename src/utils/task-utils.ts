@@ -56,6 +56,13 @@ export function isDoneStatus(status: TaskStatus): boolean {
 }
 
 /**
+ * Check if a status means nothing is left to do: done or dropped
+ */
+export function isClosedStatus(status: unknown): boolean {
+  return status === "done" || status === "dropped";
+}
+
+/**
  * Get the data-task attribute value for Obsidian checkbox styling
  * - "x" for done (checked)
  * - "-" for dropped (cancelled)
@@ -169,21 +176,54 @@ export async function toggleTaskStatus(
 
   await app.fileManager.processFrontMatter(file, (frontmatter: unknown) => {
     const fm = frontmatter as TaskFrontmatter;
-    const wasDone = fm.status === "done";
-    newStatus = wasDone ? "ready" : "done";
-    fm.status = newStatus;
-    fm["updated-at"] = formatDate(new Date());
-
-    if (!wasDone) {
-      // Completing the task
-      fm["completed-at"] = formatDate(new Date());
-    } else {
-      // Un-completing - remove completed-at
-      delete fm["completed-at"];
-    }
+    newStatus = fm.status === "done" ? "ready" : "done";
+    applyStatus(fm, newStatus);
   });
 
   return newStatus;
+}
+
+/**
+ * Change a task's status, unless it already has it
+ */
+export async function setTaskStatus(
+  file: TFile,
+  app: App,
+  status: TaskStatus
+): Promise<void> {
+  await app.fileManager.processFrontMatter(file, (frontmatter: unknown) => {
+    const fm = frontmatter as TaskFrontmatter;
+    if (fm.status !== status) applyStatus(fm, status);
+  });
+}
+
+/** Change the status, and the timestamps that go with it */
+function applyStatus(fm: TaskFrontmatter, status: TaskStatus): void {
+  const today = formatDate(new Date());
+  fm.status = status;
+  fm["updated-at"] = today;
+  if (isClosedStatus(status)) fm["completed-at"] = today;
+  else delete fm["completed-at"];
+}
+
+/** The dates people plan tasks with */
+export type TaskDateField = "scheduled" | "due" | "defer-until";
+
+/**
+ * Set one of a task's dates (YYYY-MM-DD), or remove it with null
+ */
+export async function setTaskDate(
+  file: TFile,
+  app: App,
+  field: TaskDateField,
+  date: string | null
+): Promise<void> {
+  await app.fileManager.processFrontMatter(file, (frontmatter: unknown) => {
+    const fm = frontmatter as TaskFrontmatter;
+    if (date) fm[field] = date;
+    else delete fm[field];
+    fm["updated-at"] = formatDate(new Date());
+  });
 }
 
 /**

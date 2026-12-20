@@ -228,7 +228,7 @@ function addMetaLink(
 }
 
 /** Open a vault file in the Taskdn desktop app via its URL scheme. Desktop only. */
-function openInDesktopApp(app: App, filePath: string): void {
+export function openInDesktopApp(app: App, filePath: string): void {
   const adapter = app.vault.adapter;
   if (!(adapter instanceof FileSystemAdapter)) return;
   const absolutePath = adapter.getFullPath(filePath);

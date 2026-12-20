@@ -96,7 +96,7 @@ These colours are defined once, as `--taskdn-status-*` variables at the top of `
 
 - **Live Preview** (`live-preview.ts`): a CM6 `ViewPlugin` walks the syntax tree in the visible ranges, resolves wikilinks to task files and adds `Decoration.replace()` widgets.
 - **Reading Mode** (`reading-mode.ts`): a markdown post-processor replaces `a.internal-link` elements with widgets. Each widget is a `MarkdownRenderChild` that rebuilds itself when its task file changes.
-- **Notebook Navigator** (`notebook-navigator.ts`): with its setting on, tags task, project and area rows in that plugin's file list with `data-taskdn-*` attributes, which `styles.css` turns into icons and labels. `utils/task-counts.ts` works out project progress and area counts, following the spec's rules for references and active tasks.
+- **Notebook Navigator** (`notebook-navigator.ts`): with its setting on, tags task, project and area rows in that plugin's file list with `data-taskdn-*` attributes, which `styles.css` turns into icons and labels. `utils/task-counts.ts` works out project progress and area counts, following the spec's rules for references and active tasks. Also adds the actions in `task-menu.ts` to its right-click menu, through its API.
 
 Live Preview and Reading Mode both use `createTaskWidget()` from `widgets/task-widget.ts`, which has two structures (chosen by `isListItem`):
 
@@ -106,7 +106,7 @@ Live Preview and Reading Mode both use `createTaskWidget()` from `widgets/task-w
 ### Key Obsidian APIs
 
 - **`metadataCache.getFileCache()`**: read frontmatter. Never parse YAML yourself.
-- **`fileManager.processFrontMatter()`**: write frontmatter safely.
+- **`fileManager.processFrontMatter()`**: write frontmatter safely. Change a task with `toggleTaskStatus()`, `setTaskStatus()` or `setTaskDate()`, which keep `completed-at` and `updated-at` right.
 - **`editorLivePreviewField`**: Live Preview vs Source mode.
 - **`editorInfoField`**: the current file path, for resolving relative wikilinks.
 

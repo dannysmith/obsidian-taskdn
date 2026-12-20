@@ -1,5 +1,9 @@
 import type { TFile } from "obsidian";
-import { extractWikilinkTarget, isDeferred } from "./task-utils";
+import {
+  extractWikilinkTarget,
+  isClosedStatus,
+  isDeferred,
+} from "./task-utils";
 
 export interface Note {
   file: TFile;
@@ -35,7 +39,8 @@ export function countTasks(notes: {
 
   for (const { frontmatter } of notes.projects) {
     const area = findArea(frontmatter.area);
-    if (area && !isFinished(frontmatter.status)) areaCounts(area).projects++;
+    if (area && !isClosedStatus(frontmatter.status))
+      areaCounts(area).projects++;
   }
 
   for (const task of notes.tasks) {
@@ -50,7 +55,7 @@ export function countTasks(notes: {
         total: 0,
       };
       counts.projects.set(project, {
-        finished: finished + (isFinished(status) ? 1 : 0),
+        finished: finished + (isClosedStatus(status) ? 1 : 0),
         total: total + 1,
       });
     }
@@ -62,15 +67,11 @@ export function countTasks(notes: {
   return counts;
 }
 
-function isFinished(status: unknown): boolean {
-  return status === "done" || status === "dropped";
-}
-
 /** Whether a task can be worked on now, as the Taskdn spec defines it */
 function isActive({ file, frontmatter }: Note): boolean {
   const { status, "defer-until": deferUntil } = frontmatter;
   return (
-    !isFinished(status) &&
+    !isClosedStatus(status) &&
     status !== "icebox" &&
     file.parent?.name !== "archive" &&
     !(typeof deferUntil === "string" && isDeferred(deferUntil))

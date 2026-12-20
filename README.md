@@ -46,6 +46,8 @@ If you use the [Notebook Navigator](https://github.com/johansan/notebook-navigat
 
 Done and dropped tasks and projects are struck through.
 
+Right-click a task, or several selected tasks, to change their status or set their scheduled, due and defer-until dates.
+
 Notebook Navigator can also show `status` and `due` as property pills. To avoid seeing them twice, hide those two properties from the list in its settings.
 
 ## Prerequisites
@@ -72,7 +74,7 @@ In Settings → Taskdn:
 - **Ignored files** – task files to exclude from widget rendering (one pattern per line, supports `*` wildcard). Paths are relative to the tasks directory, e.g. `archive/*` or `*-template`
 - **Use task title as inline title** – display the `title` frontmatter instead of the filename in Obsidian's inline title (requires Obsidian's "Show inline title" to be enabled)
 - **Sync filename with task title** – when editing the inline title, also rename the file to match (in kebab-case)
-- **Style Notebook Navigator's file list** – show status, due dates and progress on tasks, projects and areas in the Notebook Navigator plugin's file list
+- **Style Notebook Navigator's file list** – show status, due dates and progress on tasks, projects and areas in the Notebook Navigator plugin's file list, and add task actions to its right-click menu
 - **Projects directory** and **Areas directory** – where your project and area files live (default: `projects` and `areas`). Only used for Notebook Navigator
 
 ## Usage

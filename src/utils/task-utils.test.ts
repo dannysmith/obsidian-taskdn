@@ -1,4 +1,5 @@
 import { describe, it, expect } from "bun:test";
+import type { App, TFile } from "obsidian";
 import {
   isValidStatus,
   parseStatus,
@@ -15,6 +16,9 @@ import {
   titleToKebabCase,
   extractWikilinkTarget,
   escapeYamlString,
+  setTaskDate,
+  setTaskStatus,
+  toggleTaskStatus,
 } from "./task-utils";
 
 describe("isValidStatus", () => {
@@ -432,5 +436,75 @@ describe("titleToKebabCase", () => {
   it("handles numbers", () => {
     expect(titleToKebabCase("Task 123")).toBe("task-123");
     expect(titleToKebabCase("2024 Goals")).toBe("2024-goals");
+  });
+});
+
+describe("changing tasks", () => {
+  const today = formatDate(new Date());
+  const file = {} as TFile;
+
+  /** Run an update on some frontmatter and return what it became */
+  async function update(
+    frontmatter: Record<string, unknown>,
+    change: (app: App) => Promise<unknown>
+  ) {
+    const processFrontMatter = (
+      _file: TFile,
+      edit: (frontmatter: unknown) => void
+    ) => {
+      edit(frontmatter);
+      return Promise.resolve();
+    };
+    await change({ fileManager: { processFrontMatter } } as unknown as App);
+    return frontmatter;
+  }
+
+  it("sets completed-at when a task is done or dropped", async () => {
+    for (const status of ["done", "dropped"] as const) {
+      const result = await update({ status: "ready" }, (app) =>
+        setTaskStatus(file, app, status)
+      );
+      expect(result).toEqual({
+        status,
+        "updated-at": today,
+        "completed-at": today,
+      });
+    }
+  });
+
+  it("clears completed-at when a task is reopened", async () => {
+    const result = await update(
+      { status: "done", "completed-at": "2026-01-01" },
+      (app) => setTaskStatus(file, app, "in-progress")
+    );
+    expect(result).toEqual({ status: "in-progress", "updated-at": today });
+  });
+
+  it("leaves a task alone when it already has the status", async () => {
+    const done = { status: "done", "completed-at": "2026-01-01" };
+    const result = await update({ ...done }, (app) =>
+      setTaskStatus(file, app, "done")
+    );
+    expect(result).toEqual(done);
+  });
+
+  it("toggles between ready and done", async () => {
+    const task = { status: "blocked" };
+    await update(task, (app) => toggleTaskStatus(file, app));
+    expect(task.status).toBe("done");
+    await update(task, (app) => toggleTaskStatus(file, app));
+    expect(task.status).toBe("ready");
+  });
+
+  it("sets and clears dates", async () => {
+    const task: Record<string, unknown> = { status: "ready" };
+    await update(task, (app) => setTaskDate(file, app, "due", "2027-01-01"));
+    expect(task).toEqual({
+      status: "ready",
+      due: "2027-01-01",
+      "updated-at": today,
+    });
+    await update(task, (app) => setTaskDate(file, app, "due", null));
+    expect(task).toEqual({ status: "ready", "updated-at": today });
   });
 });

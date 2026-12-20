@@ -89,7 +89,8 @@ export class TaskdnSettingTab extends PluginSettingTab {
       {
         name: "Style Notebook Navigator's file list",
         desc:
-          "Show status, due dates and progress on tasks, projects and areas in the Notebook Navigator plugin's file list. " +
+          "Show status, due dates and progress on tasks, projects and areas in the Notebook Navigator plugin's file list, " +
+          "and add task actions to its right-click menu. " +
           "You can then hide the status and due properties in its own settings, so they don't show twice.",
         control: { type: "toggle", key: "styleNotebookNavigator" },
       },
