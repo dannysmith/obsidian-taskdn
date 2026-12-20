@@ -6,7 +6,7 @@ import {
   normalizePath,
 } from "obsidian";
 import type TaskdnPlugin from "./main";
-import { TaskdnSettings } from "./types";
+import { TaskdnSettings, DEFAULT_SETTINGS } from "./types";
 
 type SettingKey = keyof TaskdnSettings;
 
@@ -86,6 +86,34 @@ export class TaskdnSettingTab extends PluginSettingTab {
           this.plugin.settings.useTaskTitleAsInlineTitle,
         control: { type: "toggle", key: "syncFilenameWithTaskTitle" },
       },
+      {
+        name: "Style Notebook Navigator's file list",
+        desc:
+          "Show status, due dates and progress on tasks, projects and areas in the Notebook Navigator plugin's file list, " +
+          "and add task actions to its right-click menu. " +
+          "You can then hide the status and due properties in its own settings, so they don't show twice.",
+        control: { type: "toggle", key: "styleNotebookNavigator" },
+      },
+      {
+        name: "Projects directory",
+        desc: "Folder containing your project files",
+        visible: () => this.plugin.settings.styleNotebookNavigator,
+        control: {
+          type: "folder",
+          key: "projectsDirectory",
+          placeholder: "projects",
+        },
+      },
+      {
+        name: "Areas directory",
+        desc: "Folder containing your area files",
+        visible: () => this.plugin.settings.styleNotebookNavigator,
+        control: {
+          type: "folder",
+          key: "areasDirectory",
+          placeholder: "areas",
+        },
+      },
     ];
   }
 
@@ -103,8 +131,13 @@ export class TaskdnSettingTab extends PluginSettingTab {
         .split("\n")
         .map((line) => line.trim())
         .filter((line) => line.length > 0);
-    } else if (key === "tasksDirectory" && typeof value === "string") {
-      value = value.trim() ? normalizePath(value) : "tasks";
+    } else if (
+      (key === "tasksDirectory" ||
+        key === "projectsDirectory" ||
+        key === "areasDirectory") &&
+      typeof value === "string"
+    ) {
+      value = value.trim() ? normalizePath(value) : DEFAULT_SETTINGS[key];
     }
     await super.setControlValue(key, value);
 

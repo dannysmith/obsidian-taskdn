@@ -1,4 +1,5 @@
 import { describe, it, expect } from "bun:test";
+import type { App, TFile } from "obsidian";
 import {
   isValidStatus,
   parseStatus,
@@ -7,12 +8,18 @@ import {
   isTaskPath,
   formatDate,
   formatDateForDisplay,
+  isDeferred,
+  describeDue,
   isChecklistLine,
   extractChecklistInfo,
   sanitizeFilename,
   titleToKebabCase,
   extractWikilinkTarget,
   escapeYamlString,
+  setTaskDate,
+  setTaskStatus,
+  syncCompletedAt,
+  toggleTaskStatus,
 } from "./task-utils";
 
 describe("isValidStatus", () => {
@@ -172,6 +179,69 @@ describe("formatDateForDisplay", () => {
   it("returns original string for invalid dates", () => {
     expect(formatDateForDisplay("not-a-date")).toBe("not-a-date");
     expect(formatDateForDisplay("")).toBe("");
+  });
+});
+
+describe("isDeferred", () => {
+  const daysFromToday = (days: number) => {
+    const date = new Date();
+    date.setDate(date.getDate() + days);
+    return formatDate(date);
+  };
+
+  it("is true until the day itself", () => {
+    expect(isDeferred(daysFromToday(1))).toBe(true);
+    expect(isDeferred(daysFromToday(0))).toBe(false);
+    expect(isDeferred(daysFromToday(-1))).toBe(false);
+  });
+
+  it("ignores invalid dates", () => {
+    expect(isDeferred("someday")).toBe(false);
+  });
+});
+
+describe("describeDue", () => {
+  const daysFromToday = (days: number) => {
+    const date = new Date();
+    date.setDate(date.getDate() + days);
+    return formatDate(date);
+  };
+
+  it("counts the days a task is overdue", () => {
+    expect(describeDue(daysFromToday(-1))).toEqual({
+      text: "1d overdue",
+      state: "overdue",
+    });
+    expect(describeDue(daysFromToday(-40)).text).toBe("40d overdue");
+  });
+
+  it("picks out tasks due today, including ones due at a set time", () => {
+    const today = { text: "due today", state: "today" } as const;
+    expect(describeDue(daysFromToday(0))).toEqual(today);
+    expect(describeDue(`${daysFromToday(0)}T00:01`)).toEqual(today);
+    expect(describeDue(`${daysFromToday(0)}T23:59`)).toEqual(today);
+  });
+
+  it("counts down the next week", () => {
+    expect(describeDue(daysFromToday(1))).toEqual({
+      text: "due tomorrow",
+      state: "upcoming",
+    });
+    expect(describeDue(daysFromToday(2)).text).toBe("due in 2d");
+    expect(describeDue(daysFromToday(7)).text).toBe("due in 7d");
+  });
+
+  it("shows the date after that, with the year when it isn't this year", () => {
+    expect(describeDue(daysFromToday(8)).text).not.toContain("due in");
+    const nextYear = new Date().getFullYear() + 1;
+    expect(describeDue(`${nextYear}-06-15`).text).toContain(`${nextYear}`);
+  });
+
+  it("shows invalid dates as they are", () => {
+    expect(describeDue("someday")).toEqual({
+      text: "due someday",
+      state: "upcoming",
+    });
   });
 });
 
@@ -367,5 +437,105 @@ describe("titleToKebabCase", () => {
   it("handles numbers", () => {
     expect(titleToKebabCase("Task 123")).toBe("task-123");
     expect(titleToKebabCase("2024 Goals")).toBe("2024-goals");
+  });
+});
+
+describe("changing tasks", () => {
+  const today = formatDate(new Date());
+  const file = {} as TFile;
+
+  /** Run an update on some frontmatter and return what it became */
+  async function update(
+    frontmatter: Record<string, unknown>,
+    change: (app: App) => Promise<unknown>
+  ) {
+    const processFrontMatter = (
+      _file: TFile,
+      edit: (frontmatter: unknown) => void
+    ) => {
+      edit(frontmatter);
+      return Promise.resolve();
+    };
+    await change({ fileManager: { processFrontMatter } } as unknown as App);
+    return frontmatter;
+  }
+
+  it("sets completed-at when a task is done or dropped", async () => {
+    for (const status of ["done", "dropped"] as const) {
+      const result = await update({ status: "ready" }, (app) =>
+        setTaskStatus(file, app, status)
+      );
+      expect(result).toEqual({
+        status,
+        "updated-at": today,
+        "completed-at": today,
+      });
+    }
+  });
+
+  it("clears completed-at when a task is reopened", async () => {
+    const result = await update(
+      { status: "done", "completed-at": "2026-01-01" },
+      (app) => setTaskStatus(file, app, "in-progress")
+    );
+    expect(result).toEqual({ status: "in-progress", "updated-at": today });
+  });
+
+  it("leaves a task alone when it already has the status", async () => {
+    const done = { status: "done", "completed-at": "2026-01-01" };
+    const result = await update({ ...done }, (app) =>
+      setTaskStatus(file, app, "done")
+    );
+    expect(result).toEqual(done);
+  });
+
+  it("toggles between ready and done", async () => {
+    const task = { status: "blocked" };
+    await update(task, (app) => toggleTaskStatus(file, app));
+    expect(task.status).toBe("done");
+    await update(task, (app) => toggleTaskStatus(file, app));
+    expect(task.status).toBe("ready");
+  });
+
+  it("fixes completed-at when it doesn't match the status", async () => {
+    const closed = await update({ status: "dropped" }, (app) =>
+      syncCompletedAt(file, app)
+    );
+    expect(closed).toEqual({
+      status: "dropped",
+      "updated-at": today,
+      "completed-at": today,
+    });
+
+    const reopened = await update(
+      { status: "ready", "completed-at": "2026-01-01" },
+      (app) => syncCompletedAt(file, app)
+    );
+    expect(reopened).toEqual({ status: "ready", "updated-at": today });
+  });
+
+  it("leaves completed-at alone when it already matches", async () => {
+    for (const task of [
+      { status: "done", "completed-at": "2026-01-01" },
+      { status: "ready" },
+      { status: "don", "completed-at": "2026-01-01" }, // Still being typed
+    ]) {
+      const result = await update({ ...task }, (app) =>
+        syncCompletedAt(file, app)
+      );
+      expect(result).toEqual(task);
+    }
+  });
+
+  it("sets and clears dates", async () => {
+    const task: Record<string, unknown> = { status: "ready" };
+    await update(task, (app) => setTaskDate(file, app, "due", "2027-01-01"));
+    expect(task).toEqual({
+      status: "ready",
+      due: "2027-01-01",
+      "updated-at": today,
+    });
+    await update(task, (app) => setTaskDate(file, app, "due", null));
+    expect(task).toEqual({ status: "ready", "updated-at": today });
   });
 });
