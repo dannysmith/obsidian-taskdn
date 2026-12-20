@@ -7,6 +7,7 @@ import {
   isTaskPath,
   formatDate,
   formatDateForDisplay,
+  isDeferred,
   describeDue,
   isChecklistLine,
   extractChecklistInfo,
@@ -173,6 +174,24 @@ describe("formatDateForDisplay", () => {
   it("returns original string for invalid dates", () => {
     expect(formatDateForDisplay("not-a-date")).toBe("not-a-date");
     expect(formatDateForDisplay("")).toBe("");
+  });
+});
+
+describe("isDeferred", () => {
+  const daysFromToday = (days: number) => {
+    const date = new Date();
+    date.setDate(date.getDate() + days);
+    return formatDate(date);
+  };
+
+  it("is true until the day itself", () => {
+    expect(isDeferred(daysFromToday(1))).toBe(true);
+    expect(isDeferred(daysFromToday(0))).toBe(false);
+    expect(isDeferred(daysFromToday(-1))).toBe(false);
+  });
+
+  it("ignores invalid dates", () => {
+    expect(isDeferred("someday")).toBe(false);
   });
 });
 

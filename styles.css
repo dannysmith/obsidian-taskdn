@@ -494,6 +494,15 @@ body {
   --taskdn-icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><mask id="m"><rect width="16" height="16" fill="white"/><path d="M4.6 8.4l2.3 2.3 4.5-5" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></mask><rect x=".5" y=".5" width="15" height="15" rx="4" mask="url(%23m)"/></svg>');
 }
 
+/* Not available yet: dimmed, with a dashed checkbox unless the status has its own icon */
+.nn-file[data-taskdn-deferred] .nn-file-inner-content {
+  opacity: 0.6;
+}
+
+.nn-file[data-taskdn-deferred][data-taskdn-status="ready"] {
+  --taskdn-icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="black"><rect x="1" y="1" width="14" height="14" rx="3.5" stroke-width="1.6" stroke-dasharray="3 2.2"/></svg>');
+}
+
 /* Projects: a progress ring, unless the status has its own icon */
 .nn-file[data-taskdn-type="project"] {
   --taskdn-icon: radial-gradient(

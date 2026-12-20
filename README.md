@@ -40,7 +40,7 @@ This only applies to valid Taskdn task files—documents in your tasks directory
 
 If you use the [Notebook Navigator](https://github.com/johansan/notebook-navigator) plugin, turn on "Style Notebook Navigator's file list" to show:
 
-- **Tasks**: a checkbox with the task's status (click it to switch between `ready` and `done`), and when it's due, highlighted if that's today or overdue
+- **Tasks**: a checkbox with the task's status (click it to switch between `ready` and `done`), and when it's due, highlighted if that's today or overdue. Tasks deferred to a future date are dimmed, with a dashed checkbox
 - **Projects**: a progress ring or status icon, and how many of the project's tasks are done or dropped, including archived ones
 - **Areas**: how many unfinished projects the area has, and how many active tasks that aren't in a project
 

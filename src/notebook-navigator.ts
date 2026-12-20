@@ -4,6 +4,7 @@ import { countTasks, Note, TaskCounts } from "./utils/task-counts";
 import {
   describeDue,
   getTaskDataFromCache,
+  isDeferred,
   isValidTaskFile,
   toggleTaskStatus,
 } from "./utils/task-utils";
@@ -21,6 +22,8 @@ interface RowInfo {
   /** Short text at the end of the title's line */
   label?: string;
   due?: "overdue" | "today" | "upcoming";
+  /** Not available until a date in the future */
+  deferred?: boolean;
   /** Percentage of a project's tasks that are finished */
   progress?: number;
 }
@@ -138,12 +141,17 @@ export class NotebookNavigatorRows extends Component {
 
   private describeTask(file: TFile): RowInfo {
     const cache = this.plugin.app.metadataCache.getFileCache(file);
-    const { status, due } = getTaskDataFromCache(file, cache);
-    if (!due || status === "done" || status === "dropped") {
-      return { type: "task", status };
+    const { status, due, deferUntil } = getTaskDataFromCache(file, cache);
+    const info: RowInfo = { type: "task", status };
+    if (status === "done" || status === "dropped") return info;
+
+    if (deferUntil) info.deferred = isDeferred(deferUntil);
+    if (due) {
+      const { text, state } = describeDue(due);
+      info.label = text;
+      info.due = state;
     }
-    const { text, state } = describeDue(due);
-    return { type: "task", status, label: text, due: state };
+    return info;
   }
 
   private describeProject({ file, frontmatter }: Note): RowInfo {
@@ -239,13 +247,14 @@ function findClickedCheckbox(event: MouseEvent): HTMLElement | null {
 
 /** Tag a row for styles.css, or clear its tags if there's nothing to show */
 function tagRow(row: HTMLElement, info: RowInfo | null) {
-  const { type, status, label, due, progress } = info ?? {};
+  const { type, status, label, due, deferred, progress } = info ?? {};
 
   const tags = {
     taskdnType: type,
     taskdnStatus: status,
     taskdnLabel: label,
     taskdnDue: due,
+    taskdnDeferred: deferred ? "true" : undefined,
   };
   for (const [name, value] of Object.entries(tags)) {
     if (value) row.dataset[name] = value;
