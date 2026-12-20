@@ -36,6 +36,16 @@ This only applies to valid Taskdn task files—documents in your tasks directory
 
 **Optional filename sync:** Enable "Sync filename with task title" to also rename the file when you edit the inline title. The filename is converted to kebab-case (e.g., "Buy Groceries" → `buy-groceries.md`), and Obsidian automatically updates any links to the file.
 
+### Notebook Navigator
+
+If you use the [Notebook Navigator](https://github.com/johansan/notebook-navigator) plugin, turn on "Style tasks in Notebook Navigator" to show tasks in its file list with:
+
+- A checkbox showing the task's status. Click it to switch between `ready` and `done`
+- When the task is due, highlighted if that's today or overdue
+- A strikethrough on done and dropped tasks
+
+Notebook Navigator can also show `status` and `due` as property pills. To avoid seeing them twice, hide those two properties from the list in its settings.
+
 ## Prerequisites
 
 1. Obsidian 1.13 or later
@@ -60,6 +70,7 @@ In Settings → Taskdn:
 - **Ignored files** – task files to exclude from widget rendering (one pattern per line, supports `*` wildcard). Paths are relative to the tasks directory, e.g. `archive/*` or `*-template`
 - **Use task title as inline title** – display the `title` frontmatter instead of the filename in Obsidian's inline title (requires Obsidian's "Show inline title" to be enabled)
 - **Sync filename with task title** – when editing the inline title, also rename the file to match (in kebab-case)
+- **Style tasks in Notebook Navigator** – show a status checkbox and due date on tasks in the Notebook Navigator plugin's file list
 
 ## Usage
 

@@ -16,9 +16,12 @@ import {
   setupInlineTitleReplacement,
   refreshInlineTitles,
 } from "./inline-title";
+import { NotebookNavigatorTasks } from "./notebook-navigator";
 
 export default class TaskdnPlugin extends Plugin {
   settings: TaskdnSettings = { ...DEFAULT_SETTINGS };
+  /** Only exists while its setting is on */
+  private notebookNavigatorTasks: NotebookNavigatorTasks | null = null;
 
   async onload() {
     await this.loadSettings();
@@ -32,6 +35,7 @@ export default class TaskdnPlugin extends Plugin {
     );
 
     setupInlineTitleReplacement(this);
+    this.updateNotebookNavigatorTasks();
 
     this.registerEvent(
       this.app.workspace.on("editor-menu", (menu, editor) => {
@@ -91,6 +95,25 @@ export default class TaskdnPlugin extends Plugin {
       }
     });
     refreshInlineTitles(this);
+    this.updateNotebookNavigatorTasks();
+  }
+
+  /**
+   * Start, stop or refresh task styling in Notebook Navigator to match the settings
+   */
+  private updateNotebookNavigatorTasks() {
+    if (!this.settings.styleNotebookNavigator) {
+      if (this.notebookNavigatorTasks) {
+        this.removeChild(this.notebookNavigatorTasks);
+        this.notebookNavigatorTasks = null;
+      }
+    } else if (this.notebookNavigatorTasks) {
+      this.notebookNavigatorTasks.refresh();
+    } else {
+      this.notebookNavigatorTasks = this.addChild(
+        new NotebookNavigatorTasks(this)
+      );
+    }
   }
 
   /**

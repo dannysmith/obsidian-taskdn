@@ -7,6 +7,7 @@ import {
   isTaskPath,
   formatDate,
   formatDateForDisplay,
+  describeDue,
   isChecklistLine,
   extractChecklistInfo,
   sanitizeFilename,
@@ -172,6 +173,51 @@ describe("formatDateForDisplay", () => {
   it("returns original string for invalid dates", () => {
     expect(formatDateForDisplay("not-a-date")).toBe("not-a-date");
     expect(formatDateForDisplay("")).toBe("");
+  });
+});
+
+describe("describeDue", () => {
+  const daysFromToday = (days: number) => {
+    const date = new Date();
+    date.setDate(date.getDate() + days);
+    return formatDate(date);
+  };
+
+  it("counts the days a task is overdue", () => {
+    expect(describeDue(daysFromToday(-1))).toEqual({
+      text: "1d overdue",
+      state: "overdue",
+    });
+    expect(describeDue(daysFromToday(-40)).text).toBe("40d overdue");
+  });
+
+  it("picks out tasks due today, including ones due at a set time", () => {
+    const today = { text: "due today", state: "today" } as const;
+    expect(describeDue(daysFromToday(0))).toEqual(today);
+    expect(describeDue(`${daysFromToday(0)}T00:01`)).toEqual(today);
+    expect(describeDue(`${daysFromToday(0)}T23:59`)).toEqual(today);
+  });
+
+  it("counts down the next week", () => {
+    expect(describeDue(daysFromToday(1))).toEqual({
+      text: "due tomorrow",
+      state: "upcoming",
+    });
+    expect(describeDue(daysFromToday(2)).text).toBe("due in 2d");
+    expect(describeDue(daysFromToday(7)).text).toBe("due in 7d");
+  });
+
+  it("shows the date after that, with the year when it isn't this year", () => {
+    expect(describeDue(daysFromToday(8)).text).not.toContain("due in");
+    const nextYear = new Date().getFullYear() + 1;
+    expect(describeDue(`${nextYear}-06-15`).text).toContain(`${nextYear}`);
+  });
+
+  it("shows invalid dates as they are", () => {
+    expect(describeDue("someday")).toEqual({
+      text: "due someday",
+      state: "upcoming",
+    });
   });
 });
 

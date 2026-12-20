@@ -259,6 +259,34 @@ export function formatDateForDisplay(dateStr: string): string {
 }
 
 /**
+ * Describe when a task is due in a few words, for places with little room:
+ * "3d overdue", "due today", "due tomorrow", "due in 5d" or "due Jan 31"
+ */
+export function describeDue(due: string): {
+  text: string;
+  state: "overdue" | "today" | "upcoming";
+} {
+  const date = parseDateString(due);
+  if (!date) return { text: `due ${due}`, state: "upcoming" };
+
+  const today = new Date();
+  const daysDiff = getDaysDiff(date, today);
+
+  if (daysDiff < 0) return { text: `${-daysDiff}d overdue`, state: "overdue" };
+  if (daysDiff === 0) return { text: "due today", state: "today" };
+  if (daysDiff === 1) return { text: "due tomorrow", state: "upcoming" };
+  if (daysDiff <= 7) return { text: `due in ${daysDiff}d`, state: "upcoming" };
+
+  const isThisYear = date.getFullYear() === today.getFullYear();
+  const day = date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: isThisYear ? undefined : "numeric",
+  });
+  return { text: `due ${day}`, state: "upcoming" };
+}
+
+/**
  * Check if a line is a checklist item
  * Requires a list marker (-, *, or numbered) followed by checkbox
  */

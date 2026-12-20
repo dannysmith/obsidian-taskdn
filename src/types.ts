@@ -28,6 +28,7 @@ export interface TaskdnSettings {
   ignoredFiles: string[];
   useTaskTitleAsInlineTitle: boolean;
   syncFilenameWithTaskTitle: boolean;
+  styleNotebookNavigator: boolean;
 }
 
 export const DEFAULT_SETTINGS: TaskdnSettings = {
@@ -37,4 +38,5 @@ export const DEFAULT_SETTINGS: TaskdnSettings = {
   ignoredFiles: [],
   useTaskTitleAsInlineTitle: false,
   syncFilenameWithTaskTitle: false,
+  styleNotebookNavigator: false,
 };

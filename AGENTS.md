@@ -90,12 +90,15 @@ The widget shows: title, first project, area (if no project), defer-until date, 
 
 The task note border is the left edge of an open task note when "Use task title as inline title" is on.
 
+These colours are defined once, as `--taskdn-status-*` variables at the top of `styles.css`. Task checkboxes in Notebook Navigator use the task note border colours.
+
 ## Architecture
 
 - **Live Preview** (`live-preview.ts`): a CM6 `ViewPlugin` walks the syntax tree in the visible ranges, resolves wikilinks to task files and adds `Decoration.replace()` widgets.
 - **Reading Mode** (`reading-mode.ts`): a markdown post-processor replaces `a.internal-link` elements with widgets. Each widget is a `MarkdownRenderChild` that rebuilds itself when its task file changes.
+- **Notebook Navigator** (`notebook-navigator.ts`): with its setting on, tags task rows in that plugin's file list with `data-taskdn-*` attributes, which `styles.css` turns into a checkbox and due date.
 
-Both use `createTaskWidget()` from `widgets/task-widget.ts`, which has two structures (chosen by `isListItem`):
+Live Preview and Reading Mode both use `createTaskWidget()` from `widgets/task-widget.ts`, which has two structures (chosen by `isListItem`):
 
 - **Inline** (`See [[my-task]] for details`): self-contained pill with the checkbox inside. The `taskdn-inline` class stops it inheriting the line's strikethrough.
 - **List item** (`- [[my-task]]`): mimics a native checklist item. The checkbox sits outside the widget with the `task-list-item-checkbox` class, and the line gets `HyperMD-task-line` so completing it strikes through the whole line.
@@ -114,6 +117,7 @@ Both use `createTaskWidget()` from `widgets/task-widget.ts`, which has two struc
 - **Decoration order**: `RangeSetBuilder` needs decorations in document order, so `buildDecorations()` collects line and widget decorations, sorts them, then adds them.
 - **Decoration precedence**: the view plugin is wrapped in `Prec.highest`. Obsidian hides `[[` with its own replace decoration, and when replace decorations overlap CM6 only draws the higher-precedence widget, so without it widgets randomly render empty.
 - **Refreshing**: widgets are rebuilt, never patched in place. When a task file changes, Live Preview rebuilds via a CM6 state effect (`refreshLivePreviewWidgets()`) and each Reading mode widget re-renders itself. Avoid re-rendering whole Reading mode notes for task changes: it loses the scroll position. Settings changes (`applySettings()`) do re-render them, since links can become widgets or stop being widgets.
+- **Notebook Navigator rows**: its API has no per-note styling, so we rely on undocumented markup (`.nn-file[data-path]`, `.nn-file-inner-content`, `.nn-file-name`, `.nn-file-name-label`). Identify tasks by their file, not by folder, grouping or which properties are shown, so it works however someone has set Notebook Navigator up. React owns the rows, so only set attributes and CSS properties on them, and don't change their height (it's calculated, not measured).
 
 ## Documentation
 

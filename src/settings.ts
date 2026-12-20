@@ -86,6 +86,13 @@ export class TaskdnSettingTab extends PluginSettingTab {
           this.plugin.settings.useTaskTitleAsInlineTitle,
         control: { type: "toggle", key: "syncFilenameWithTaskTitle" },
       },
+      {
+        name: "Style tasks in Notebook Navigator",
+        desc:
+          "Show a status checkbox and due date on tasks in the Notebook Navigator plugin's file list. " +
+          "You can then hide the status and due properties in its own settings, so they don't show twice.",
+        control: { type: "toggle", key: "styleNotebookNavigator" },
+      },
     ];
   }
 
