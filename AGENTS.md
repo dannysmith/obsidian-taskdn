@@ -60,7 +60,7 @@ Run `bun run release`. It runs the checks, bumps the version in `package.json`, 
 
 The Obsidian community directory reviews every release: manifest, release assets, CSS, dependencies, source (`eslint-plugin-obsidianmd`, which our ESLint config also runs) and a rebuild with `bun run build` to check the published `main.js` matches the source. Releases must only contain `main.js`, `manifest.json` and `styles.css`.
 
-**Before merging a feature branch, remind Danny to run "Review branch"** on the plugin's page at [community.obsidian.md](https://community.obsidian.md) (Your entries → Taskdn) against the branch. It previews the full review, including CSS and dependency checks that `bun run check` doesn't cover. Known warnings we accept: `text-indent` "partial support" and `!important` in `styles.css` (needed to override Obsidian's inline indent), and minimatch advisories from ESLint's dependencies (dev only).
+**Before merging a feature branch, remind Danny to run "Review branch"** on the plugin's page at [community.obsidian.md](https://community.obsidian.md) (Your entries → Taskdn) against the branch. It previews the full review, including CSS and dependency checks that `bun run check` doesn't cover. Known warnings we accept: `text-indent` "partial support" and `!important` in `styles.css` (needed to override Obsidian's inline indent), and cross-spawn and minimatch advisories from ESLint's dependencies (dev only).
 
 ## Task Frontmatter Reference
 

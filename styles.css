@@ -565,16 +565,20 @@ body {
   gap: 6px;
 }
 
+/* In a narrow list, the label shortens before the title does */
 .nn-file[data-taskdn-label] .nn-file-name-label {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 0;
+  min-width: 60%;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .nn-file[data-taskdn-label] .nn-file-name::after {
   content: var(--taskdn-label);
-  flex: none;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--font-ui-smaller);
   font-weight: var(--font-normal);
   font-variant-numeric: tabular-nums;
