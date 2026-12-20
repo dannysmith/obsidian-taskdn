@@ -16,12 +16,12 @@ import {
   setupInlineTitleReplacement,
   refreshInlineTitles,
 } from "./inline-title";
-import { NotebookNavigatorTasks } from "./notebook-navigator";
+import { NotebookNavigatorRows } from "./notebook-navigator";
 
 export default class TaskdnPlugin extends Plugin {
   settings: TaskdnSettings = { ...DEFAULT_SETTINGS };
   /** Only exists while its setting is on */
-  private notebookNavigatorTasks: NotebookNavigatorTasks | null = null;
+  private notebookNavigatorRows: NotebookNavigatorRows | null = null;
 
   async onload() {
     await this.loadSettings();
@@ -35,7 +35,7 @@ export default class TaskdnPlugin extends Plugin {
     );
 
     setupInlineTitleReplacement(this);
-    this.updateNotebookNavigatorTasks();
+    this.updateNotebookNavigatorRows();
 
     this.registerEvent(
       this.app.workspace.on("editor-menu", (menu, editor) => {
@@ -95,23 +95,23 @@ export default class TaskdnPlugin extends Plugin {
       }
     });
     refreshInlineTitles(this);
-    this.updateNotebookNavigatorTasks();
+    this.updateNotebookNavigatorRows();
   }
 
   /**
-   * Start, stop or refresh task styling in Notebook Navigator to match the settings
+   * Start, stop or refresh styling in Notebook Navigator to match the settings
    */
-  private updateNotebookNavigatorTasks() {
+  private updateNotebookNavigatorRows() {
     if (!this.settings.styleNotebookNavigator) {
-      if (this.notebookNavigatorTasks) {
-        this.removeChild(this.notebookNavigatorTasks);
-        this.notebookNavigatorTasks = null;
+      if (this.notebookNavigatorRows) {
+        this.removeChild(this.notebookNavigatorRows);
+        this.notebookNavigatorRows = null;
       }
-    } else if (this.notebookNavigatorTasks) {
-      this.notebookNavigatorTasks.refresh();
+    } else if (this.notebookNavigatorRows) {
+      this.notebookNavigatorRows.refresh();
     } else {
-      this.notebookNavigatorTasks = this.addChild(
-        new NotebookNavigatorTasks(this)
+      this.notebookNavigatorRows = this.addChild(
+        new NotebookNavigatorRows(this)
       );
     }
   }

@@ -38,11 +38,13 @@ This only applies to valid Taskdn task files—documents in your tasks directory
 
 ### Notebook Navigator
 
-If you use the [Notebook Navigator](https://github.com/johansan/notebook-navigator) plugin, turn on "Style tasks in Notebook Navigator" to show tasks in its file list with:
+If you use the [Notebook Navigator](https://github.com/johansan/notebook-navigator) plugin, turn on "Style Notebook Navigator's file list" to show:
 
-- A checkbox showing the task's status. Click it to switch between `ready` and `done`
-- When the task is due, highlighted if that's today or overdue
-- A strikethrough on done and dropped tasks
+- **Tasks**: a checkbox with the task's status (click it to switch between `ready` and `done`), and when it's due, highlighted if that's today or overdue
+- **Projects**: a progress ring or status icon, and how many of the project's tasks are done or dropped, including archived ones
+- **Areas**: how many unfinished projects the area has, and how many active tasks that aren't in a project
+
+Done and dropped tasks and projects are struck through.
 
 Notebook Navigator can also show `status` and `due` as property pills. To avoid seeing them twice, hide those two properties from the list in its settings.
 
@@ -70,7 +72,8 @@ In Settings → Taskdn:
 - **Ignored files** – task files to exclude from widget rendering (one pattern per line, supports `*` wildcard). Paths are relative to the tasks directory, e.g. `archive/*` or `*-template`
 - **Use task title as inline title** – display the `title` frontmatter instead of the filename in Obsidian's inline title (requires Obsidian's "Show inline title" to be enabled)
 - **Sync filename with task title** – when editing the inline title, also rename the file to match (in kebab-case)
-- **Style tasks in Notebook Navigator** – show a status checkbox and due date on tasks in the Notebook Navigator plugin's file list
+- **Style Notebook Navigator's file list** – show status, due dates and progress on tasks, projects and areas in the Notebook Navigator plugin's file list
+- **Projects directory** and **Areas directory** – where your project and area files live (default: `projects` and `areas`). Only used for Notebook Navigator
 
 ## Usage
 

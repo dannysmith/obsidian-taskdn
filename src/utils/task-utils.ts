@@ -259,6 +259,15 @@ export function formatDateForDisplay(dateStr: string): string {
 }
 
 /**
+ * Whether a defer-until date is still in the future. The task becomes
+ * available on the day itself.
+ */
+export function isDeferred(deferUntil: string): boolean {
+  const date = parseDateString(deferUntil);
+  return date !== null && getDaysDiff(date, new Date()) > 0;
+}
+
+/**
  * Describe when a task is due in a few words, for places with little room:
  * "3d overdue", "due today", "due tomorrow", "due in 5d" or "due Jan 31"
  */

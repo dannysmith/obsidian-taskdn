@@ -29,6 +29,8 @@ export interface TaskdnSettings {
   useTaskTitleAsInlineTitle: boolean;
   syncFilenameWithTaskTitle: boolean;
   styleNotebookNavigator: boolean;
+  projectsDirectory: string;
+  areasDirectory: string;
 }
 
 export const DEFAULT_SETTINGS: TaskdnSettings = {
@@ -39,4 +41,6 @@ export const DEFAULT_SETTINGS: TaskdnSettings = {
   useTaskTitleAsInlineTitle: false,
   syncFilenameWithTaskTitle: false,
   styleNotebookNavigator: false,
+  projectsDirectory: "projects",
+  areasDirectory: "areas",
 };

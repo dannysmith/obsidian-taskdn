@@ -1,5 +1,6 @@
-import { Component } from "obsidian";
+import { Component, TFile, debounce } from "obsidian";
 import type TaskdnPlugin from "./main";
+import { countTasks, Note, TaskCounts } from "./utils/task-counts";
 import {
   describeDue,
   getTaskDataFromCache,
@@ -10,23 +11,38 @@ import {
 const VIEW_TYPE = "notebook-navigator";
 const ROW = ".nn-file[data-path]";
 
-/** Size of the clickable area around the checkbox, which is 15px wide */
+/** Size of the clickable area around a task's checkbox, which is 15px wide */
 const CHECKBOX_HIT_SIZE = 22;
 
+/** What to show on a note's row */
+interface RowInfo {
+  type: "task" | "project" | "area";
+  status?: string;
+  /** Short text at the end of the title's line */
+  label?: string;
+  due?: "overdue" | "today" | "upcoming";
+  /** Percentage of a project's tasks that are finished */
+  progress?: number;
+}
+
 /**
- * Shows a status checkbox and due date on tasks in the Notebook Navigator
- * plugin's file list, wherever and however it lists them.
+ * Shows status, due dates and progress on tasks, projects and areas in the
+ * Notebook Navigator plugin's file list, wherever and however it lists them.
  *
- * Its API has no per-note styling, so this tags each task's row with
- * `data-taskdn-status` and `data-taskdn-due` for styles.css to style. React owns
- * the rows: attributes it doesn't set survive its updates, but added elements or
- * classes might not. Rows have a fixed height, so styles must not make them taller.
+ * Its API has no per-note styling, so this tags rows with `data-taskdn-*`
+ * attributes for styles.css to style. React owns the rows: attributes it
+ * doesn't set survive its updates, but added elements or classes might not.
+ * Rows have a fixed height, so styles must not make them taller.
  */
-export class NotebookNavigatorTasks extends Component {
+export class NotebookNavigatorRows extends Component {
   private observer = new MutationObserver((mutations) =>
-    this.styleChangedRows(mutations)
+    this.tagChangedRows(mutations)
   );
   private connectedViews = new WeakSet<HTMLElement>();
+  /** Worked out when a project or area row needs it, until the next refresh */
+  private counts: TaskCounts | null = null;
+  /** A task can change its project's and area's rows, so refresh them all */
+  private refreshSoon = debounce(() => this.refresh(), 50);
 
   constructor(private plugin: TaskdnPlugin) {
     super();
@@ -41,24 +57,21 @@ export class NotebookNavigatorTasks extends Component {
     this.registerEvent(
       workspace.on("active-leaf-change", () => this.refresh())
     );
-    this.registerEvent(
-      metadataCache.on("changed", (file) => {
-        for (const row of this.findRows()) {
-          if (row.dataset.path === file.path) this.styleRow(row);
-        }
-      })
-    );
+    this.registerEvent(metadataCache.on("changed", () => this.refreshSoon()));
+    this.registerEvent(metadataCache.on("deleted", () => this.refreshSoon()));
   }
 
   onunload() {
+    this.refreshSoon.cancel();
     this.observer.disconnect();
-    for (const row of this.findRows()) clearRow(row);
+    for (const row of this.findRows()) tagRow(row, null);
   }
 
-  /** Restyle every row, and start watching any newly opened views */
+  /** Update every row, and start watching any newly opened views */
   refresh() {
+    this.counts = null;
     for (const view of this.getViews()) this.connect(view);
-    for (const row of this.findRows()) this.styleRow(row);
+    for (const row of this.findRows()) this.updateRow(row);
   }
 
   private getViews(): HTMLElement[] {
@@ -90,41 +103,99 @@ export class NotebookNavigatorTasks extends Component {
     });
   }
 
-  private styleChangedRows(mutations: MutationRecord[]) {
+  private tagChangedRows(mutations: MutationRecord[]) {
     for (const { type, target, addedNodes } of mutations) {
       const changed = type === "attributes" ? [target] : addedNodes;
       for (const node of Array.from(changed)) {
         if (!node.instanceOf(HTMLElement)) continue;
-        if (node.matches(ROW)) this.styleRow(node);
+        if (node.matches(ROW)) this.updateRow(node);
         for (const row of node.querySelectorAll<HTMLElement>(ROW)) {
-          this.styleRow(row);
+          this.updateRow(row);
         }
       }
     }
   }
 
-  private styleRow(row: HTMLElement) {
+  private updateRow(row: HTMLElement) {
+    const file = this.plugin.app.vault.getFileByPath(row.dataset.path ?? "");
+    tagRow(row, file && this.describe(file));
+  }
+
+  private describe(file: TFile): RowInfo | null {
     const { app, settings } = this.plugin;
-    const file = app.vault.getFileByPath(row.dataset.path ?? "");
-    if (!file || !isValidTaskFile(file, app, settings)) {
-      clearRow(row);
-      return;
-    }
+    if (isValidTaskFile(file, app, settings)) return this.describeTask(file);
 
-    const task = getTaskDataFromCache(
-      file,
-      app.metadataCache.getFileCache(file)
-    );
-    row.dataset.taskdnStatus = task.status;
-
-    const isClosed = task.status === "done" || task.status === "dropped";
-    if (task.due && !isClosed) {
-      const { text, state } = describeDue(task.due);
-      row.dataset.taskdnDue = state;
-      row.setCssProps({ "--taskdn-due-text": JSON.stringify(text) });
-    } else {
-      clearDue(row);
+    const note = this.readNote(file);
+    if (!note) return null;
+    if (file.parent?.path === settings.projectsDirectory) {
+      return this.describeProject(note);
     }
+    if (file.parent?.path === settings.areasDirectory) {
+      return this.describeArea(note);
+    }
+    return null;
+  }
+
+  private describeTask(file: TFile): RowInfo {
+    const cache = this.plugin.app.metadataCache.getFileCache(file);
+    const { status, due } = getTaskDataFromCache(file, cache);
+    if (!due || status === "done" || status === "dropped") {
+      return { type: "task", status };
+    }
+    const { text, state } = describeDue(due);
+    return { type: "task", status, label: text, due: state };
+  }
+
+  private describeProject({ file, frontmatter }: Note): RowInfo {
+    const { status } = frontmatter;
+    const info: RowInfo = {
+      type: "project",
+      status: typeof status === "string" ? status : undefined,
+    };
+
+    const tasks = this.getCounts().projects.get(file);
+    if (tasks) {
+      info.label = `${tasks.finished}/${tasks.total}`;
+      info.progress = (tasks.finished / tasks.total) * 100;
+    }
+    return info;
+  }
+
+  private describeArea({ file }: Note): RowInfo {
+    const { projects, tasks } = this.getCounts().areas.get(file) ?? {};
+    const parts: string[] = [];
+    if (projects) parts.push(`${projects} project${projects > 1 ? "s" : ""}`);
+    if (tasks) parts.push(`${tasks} task${tasks > 1 ? "s" : ""}`);
+    return { type: "area", label: parts.join(" · ") };
+  }
+
+  private getCounts(): TaskCounts {
+    const { tasksDirectory, projectsDirectory, areasDirectory } =
+      this.plugin.settings;
+    this.counts ??= countTasks({
+      tasks: [
+        ...this.readFolder(tasksDirectory),
+        ...this.readFolder(`${tasksDirectory}/archive`),
+      ],
+      projects: this.readFolder(projectsDirectory),
+      areas: this.readFolder(areasDirectory),
+    });
+    return this.counts;
+  }
+
+  private readFolder(path: string): Note[] {
+    const folder = this.plugin.app.vault.getFolderByPath(path);
+    return (folder?.children ?? []).flatMap((child) => {
+      const note = child instanceof TFile ? this.readNote(child) : null;
+      return note ?? [];
+    });
+  }
+
+  /** Read a note, if it has the title every task, project and area needs */
+  private readNote(file: TFile): Note | null {
+    const cache = this.plugin.app.metadataCache.getFileCache(file);
+    const frontmatter = cache?.frontmatter;
+    return frontmatter?.title ? { file, frontmatter } : null;
   }
 
   private onClick(event: MouseEvent) {
@@ -163,15 +234,28 @@ function findClickedCheckbox(event: MouseEvent): HTMLElement | null {
     return null;
   }
 
-  return target.closest<HTMLElement>(".nn-file[data-taskdn-status]");
+  return target.closest<HTMLElement>('.nn-file[data-taskdn-type="task"]');
 }
 
-function clearRow(row: HTMLElement) {
-  delete row.dataset.taskdnStatus;
-  clearDue(row);
-}
+/** Tag a row for styles.css, or clear its tags if there's nothing to show */
+function tagRow(row: HTMLElement, info: RowInfo | null) {
+  const { type, status, label, due, progress } = info ?? {};
 
-function clearDue(row: HTMLElement) {
-  delete row.dataset.taskdnDue;
-  row.setCssProps({ "--taskdn-due-text": "" });
+  const tags = {
+    taskdnType: type,
+    taskdnStatus: status,
+    taskdnLabel: label,
+    taskdnDue: due,
+  };
+  for (const [name, value] of Object.entries(tags)) {
+    if (value) row.dataset[name] = value;
+    else delete row.dataset[name];
+  }
+
+  // The label and progress are drawn by elements inside the row, which can
+  // inherit CSS properties but can't read the row's attributes
+  row.setCssProps({
+    "--taskdn-label": label ? JSON.stringify(label) : "",
+    "--taskdn-progress": progress === undefined ? "" : `${progress}%`,
+  });
 }

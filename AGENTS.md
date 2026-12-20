@@ -6,7 +6,7 @@ Guidance for AI agents working in this Obsidian plugin codebase.
 
 Taskdn is a file-based task management system that stores tasks, projects, and areas as Markdown files with YAML frontmatter. It draws on GTD and PARA methodology: **Tasks** are small, actionable items. **Projects** are collections of tasks that are "finishable" (they have a clear end state). **Areas** are ongoing responsibilities that are never finished (like "Health", "Finances", or "Client: Acme Corp"). Tasks can be loose, belong to an area directly, or belong to a project (which may itself belong to an area). All data lives as plain files on disk, enabling interaction via Obsidian, the Taskdn desktop app, CLI tools, or AI agents.
 
-This plugin renders wikilinks to task files as interactive widgets. It currently only handles tasks—not projects or areas.
+This plugin renders wikilinks to task files as interactive widgets. Widgets are only for tasks; projects and areas only get styling in the Notebook Navigator plugin's file list.
 
 ## Obsidian View Modes
 
@@ -90,13 +90,13 @@ The widget shows: title, first project, area (if no project), defer-until date, 
 
 The task note border is the left edge of an open task note when "Use task title as inline title" is on.
 
-These colours are defined once, as `--taskdn-status-*` variables at the top of `styles.css`. Task checkboxes in Notebook Navigator use the task note border colours.
+These colours are defined once, as `--taskdn-status-*` variables at the top of `styles.css`. Icons in Notebook Navigator use the task note border colours, plus `--color-blue` for `planning` and `--color-orange` for `paused` projects.
 
 ## Architecture
 
 - **Live Preview** (`live-preview.ts`): a CM6 `ViewPlugin` walks the syntax tree in the visible ranges, resolves wikilinks to task files and adds `Decoration.replace()` widgets.
 - **Reading Mode** (`reading-mode.ts`): a markdown post-processor replaces `a.internal-link` elements with widgets. Each widget is a `MarkdownRenderChild` that rebuilds itself when its task file changes.
-- **Notebook Navigator** (`notebook-navigator.ts`): with its setting on, tags task rows in that plugin's file list with `data-taskdn-*` attributes, which `styles.css` turns into a checkbox and due date.
+- **Notebook Navigator** (`notebook-navigator.ts`): with its setting on, tags task, project and area rows in that plugin's file list with `data-taskdn-*` attributes, which `styles.css` turns into icons and labels. `utils/task-counts.ts` works out project progress and area counts, following the spec's rules for references and active tasks.
 
 Live Preview and Reading Mode both use `createTaskWidget()` from `widgets/task-widget.ts`, which has two structures (chosen by `isListItem`):
 
@@ -117,7 +117,7 @@ Live Preview and Reading Mode both use `createTaskWidget()` from `widgets/task-w
 - **Decoration order**: `RangeSetBuilder` needs decorations in document order, so `buildDecorations()` collects line and widget decorations, sorts them, then adds them.
 - **Decoration precedence**: the view plugin is wrapped in `Prec.highest`. Obsidian hides `[[` with its own replace decoration, and when replace decorations overlap CM6 only draws the higher-precedence widget, so without it widgets randomly render empty.
 - **Refreshing**: widgets are rebuilt, never patched in place. When a task file changes, Live Preview rebuilds via a CM6 state effect (`refreshLivePreviewWidgets()`) and each Reading mode widget re-renders itself. Avoid re-rendering whole Reading mode notes for task changes: it loses the scroll position. Settings changes (`applySettings()`) do re-render them, since links can become widgets or stop being widgets.
-- **Notebook Navigator rows**: its API has no per-note styling, so we rely on undocumented markup (`.nn-file[data-path]`, `.nn-file-inner-content`, `.nn-file-name`, `.nn-file-name-label`). Identify tasks by their file, not by folder, grouping or which properties are shown, so it works however someone has set Notebook Navigator up. React owns the rows, so only set attributes and CSS properties on them, and don't change their height (it's calculated, not measured).
+- **Notebook Navigator rows**: its API has no per-note styling, so we rely on undocumented markup (`.nn-file[data-path]`, `.nn-file-inner-content`, `.nn-file-name`, `.nn-file-name-label`). Identify notes by their file, not by folder, grouping or which properties are shown, so it works however someone has set Notebook Navigator up. React owns the rows, so only set attributes and CSS properties on them, and don't change their height (it's calculated, not measured).
 
 ## Documentation
 

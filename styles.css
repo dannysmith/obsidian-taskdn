@@ -1,10 +1,12 @@
-/* Status colors, for everything that shows a task's status. Snippets and other
+/* Status colors, for everything that shows a status. Snippets and other
    plugins' color settings can use them too. */
 body {
   --taskdn-status-inbox: var(--color-blue);
   --taskdn-status-icebox: var(--color-cyan);
+  --taskdn-status-planning: var(--color-blue);
   --taskdn-status-ready: var(--text-faint);
   --taskdn-status-in-progress: var(--color-yellow);
+  --taskdn-status-paused: var(--color-orange);
   --taskdn-status-blocked: var(--color-red);
   --taskdn-status-dropped: var(--color-pink);
   --taskdn-status-done: var(--color-green);
@@ -404,62 +406,138 @@ body {
 }
 
 /* ============================================
-   Tasks in Notebook Navigator's file list
+   Tasks, projects and areas in Notebook Navigator's file list
    ============================================ */
 
 /* Rows have a fixed height set by Notebook Navigator, so nothing here may make
    them taller. */
 
-/* Each status sets its checkbox's shape (used as a mask) and color */
+/* Status sets the icon's color, for both tasks and projects */
+.nn-file[data-taskdn-type] {
+  --taskdn-icon-color: var(--taskdn-status-ready);
+}
+
 .nn-file[data-taskdn-status="inbox"] {
-  --taskdn-checkbox: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="black" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="1" width="14" height="14" rx="3.5" stroke-width="1.6"/><g transform="translate(4 4) scale(.333)" stroke-width="3.2"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></g></svg>');
-  --taskdn-checkbox-color: var(--taskdn-status-inbox);
+  --taskdn-icon-color: var(--taskdn-status-inbox);
 }
 
 .nn-file[data-taskdn-status="icebox"] {
-  --taskdn-checkbox: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="black" stroke-linecap="round"><rect x="1" y="1" width="14" height="14" rx="3.5" stroke-width="1.6"/><path d="M8 4.2v7.6M4.7 6.1l6.6 3.8M11.3 6.1l-6.6 3.8" stroke-width="1.1"/></svg>');
-  --taskdn-checkbox-color: var(--taskdn-status-icebox);
+  --taskdn-icon-color: var(--taskdn-status-icebox);
 }
 
-.nn-file[data-taskdn-status="ready"] {
-  --taskdn-checkbox: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="black"><rect x="1" y="1" width="14" height="14" rx="3.5" stroke-width="1.6"/></svg>');
-  --taskdn-checkbox-color: var(--taskdn-status-ready);
+.nn-file[data-taskdn-status="planning"] {
+  --taskdn-icon-color: var(--taskdn-status-planning);
 }
 
 .nn-file[data-taskdn-status="in-progress"] {
-  --taskdn-checkbox: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="3.5" fill="none" stroke="black" stroke-width="1.6"/><rect x="5" y="5" width="6" height="6" rx="1.5"/></svg>');
-  --taskdn-checkbox-color: var(--taskdn-status-in-progress);
+  --taskdn-icon-color: var(--taskdn-status-in-progress);
 }
 
-.nn-file[data-taskdn-status="blocked"],
-.nn-file[data-taskdn-status="dropped"] {
-  --taskdn-checkbox: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><mask id="m"><rect width="16" height="16" fill="white"/><path d="M5 5l6 6M11 5l-6 6" stroke="black" stroke-width="1.8" stroke-linecap="round"/></mask><rect x=".5" y=".5" width="15" height="15" rx="4" mask="url(%23m)"/></svg>');
-  --taskdn-checkbox-color: var(--taskdn-status-blocked);
+.nn-file[data-taskdn-status="paused"] {
+  --taskdn-icon-color: var(--taskdn-status-paused);
+}
+
+.nn-file[data-taskdn-status="blocked"] {
+  --taskdn-icon-color: var(--taskdn-status-blocked);
 }
 
 .nn-file[data-taskdn-status="dropped"] {
-  --taskdn-checkbox-color: var(--taskdn-status-dropped);
+  --taskdn-icon-color: var(--taskdn-status-dropped);
 }
 
 .nn-file[data-taskdn-status="done"] {
-  --taskdn-checkbox: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><mask id="m"><rect width="16" height="16" fill="white"/><path d="M4.6 8.4l2.3 2.3 4.5-5" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></mask><rect x=".5" y=".5" width="15" height="15" rx="4" mask="url(%23m)"/></svg>');
-  --taskdn-checkbox-color: var(--taskdn-status-done);
+  --taskdn-icon-color: var(--taskdn-status-done);
 }
 
-/* The checkbox, clickable via notebook-navigator.ts */
-.nn-file[data-taskdn-status] .nn-file-inner-content::before {
+/* The icon is a shape (used as a mask) filled with that color */
+.nn-file:is([data-taskdn-type="task"], [data-taskdn-type="project"])
+  .nn-file-inner-content::before {
   content: "";
   flex: none;
   width: 15px;
   height: 15px;
   margin-block-start: calc((var(--nn-file-title-line-height) - 15px) / 2);
   margin-inline-end: 4px;
-  background-color: var(--taskdn-checkbox-color);
-  mask: var(--taskdn-checkbox) center / contain no-repeat;
+  background: var(--taskdn-icon-color);
+  mask: var(--taskdn-icon) center / contain no-repeat;
+}
+
+/* Tasks: a checkbox, clickable via notebook-navigator.ts */
+.nn-file[data-taskdn-type="task"] .nn-file-inner-content::before {
   cursor: pointer;
 }
 
-/* Finished tasks */
+.nn-file[data-taskdn-type="task"] {
+  --taskdn-icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="black"><rect x="1" y="1" width="14" height="14" rx="3.5" stroke-width="1.6"/></svg>');
+}
+
+.nn-file[data-taskdn-type="task"][data-taskdn-status="inbox"] {
+  --taskdn-icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="black" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="1" width="14" height="14" rx="3.5" stroke-width="1.6"/><g transform="translate(4 4) scale(.333)" stroke-width="3.2"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></g></svg>');
+}
+
+.nn-file[data-taskdn-type="task"][data-taskdn-status="icebox"] {
+  --taskdn-icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="black" stroke-linecap="round"><rect x="1" y="1" width="14" height="14" rx="3.5" stroke-width="1.6"/><path d="M8 4.2v7.6M4.7 6.1l6.6 3.8M11.3 6.1l-6.6 3.8" stroke-width="1.1"/></svg>');
+}
+
+.nn-file[data-taskdn-type="task"][data-taskdn-status="in-progress"] {
+  --taskdn-icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="3.5" fill="none" stroke="black" stroke-width="1.6"/><rect x="5" y="5" width="6" height="6" rx="1.5"/></svg>');
+}
+
+.nn-file[data-taskdn-type="task"]:is(
+    [data-taskdn-status="blocked"],
+    [data-taskdn-status="dropped"]
+  ) {
+  --taskdn-icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><mask id="m"><rect width="16" height="16" fill="white"/><path d="M5 5l6 6M11 5l-6 6" stroke="black" stroke-width="1.8" stroke-linecap="round"/></mask><rect x=".5" y=".5" width="15" height="15" rx="4" mask="url(%23m)"/></svg>');
+}
+
+.nn-file[data-taskdn-type="task"][data-taskdn-status="done"] {
+  --taskdn-icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><mask id="m"><rect width="16" height="16" fill="white"/><path d="M4.6 8.4l2.3 2.3 4.5-5" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></mask><rect x=".5" y=".5" width="15" height="15" rx="4" mask="url(%23m)"/></svg>');
+}
+
+/* Projects: a progress ring, unless the status has its own icon */
+.nn-file[data-taskdn-type="project"] {
+  --taskdn-icon: radial-gradient(
+    closest-side,
+    transparent calc(100% - 2.5px),
+    black calc(100% - 2px)
+  );
+}
+
+.nn-file[data-taskdn-type="project"] .nn-file-inner-content::before {
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--taskdn-icon-color) var(--taskdn-progress, 0%),
+    color-mix(in srgb, var(--taskdn-icon-color) 40%, transparent) 0
+  );
+}
+
+.nn-file[data-taskdn-type="project"]:is(
+    [data-taskdn-status="paused"],
+    [data-taskdn-status="blocked"],
+    [data-taskdn-status="dropped"],
+    [data-taskdn-status="done"]
+  )
+  .nn-file-inner-content::before {
+  background: var(--taskdn-icon-color);
+}
+
+.nn-file[data-taskdn-type="project"][data-taskdn-status="paused"] {
+  --taskdn-icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M10 15V9M14 15V9"/></svg>');
+}
+
+.nn-file[data-taskdn-type="project"][data-taskdn-status="blocked"] {
+  --taskdn-icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.6"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>');
+}
+
+.nn-file[data-taskdn-type="project"][data-taskdn-status="dropped"] {
+  --taskdn-icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>');
+}
+
+.nn-file[data-taskdn-type="project"][data-taskdn-status="done"] {
+  --taskdn-icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>');
+}
+
+/* Finished tasks and projects */
 .nn-file:is([data-taskdn-status="done"], [data-taskdn-status="dropped"])
   .nn-file-inner-content {
   opacity: 0.7;
@@ -471,26 +549,30 @@ body {
   color: var(--text-muted);
 }
 
-/* Due date, at the end of the title's line */
-.nn-file[data-taskdn-due] .nn-file-name {
+/* Due date, progress or counts, at the end of the title's line */
+.nn-file[data-taskdn-label] .nn-file-name {
   display: flex;
   align-items: baseline;
   gap: 6px;
 }
 
-.nn-file[data-taskdn-due] .nn-file-name-label {
+.nn-file[data-taskdn-label] .nn-file-name-label {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.nn-file[data-taskdn-due] .nn-file-name::after {
-  content: var(--taskdn-due-text);
+.nn-file[data-taskdn-label] .nn-file-name::after {
+  content: var(--taskdn-label);
   flex: none;
   font-size: var(--font-ui-smaller);
   font-weight: var(--font-normal);
   font-variant-numeric: tabular-nums;
+  color: var(--text-faint);
+}
+
+.nn-file[data-taskdn-due] .nn-file-name::after {
   color: var(--text-muted);
 }
 
